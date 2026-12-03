@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Gold pricing, purity and workshop calculators for jewellers and traders.">
+<title>AurumCalc · Gold calculator</title>
+<style>
+:root{color-scheme:dark;--bg:#151714;--panel:#20231e;--line:#383d32;--gold:#eac477;--ink:#f6f2e8;--muted:#b9bcb0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}main,header>div{max-width:1160px;margin:auto;padding:0 24px}header{border-bottom:1px solid var(--line)}header>div{display:flex;justify-content:space-between;align-items:center;height:72px}.brand{font-weight:800;letter-spacing:.02em}.brand span{color:var(--gold);margin-right:10px}h1,h2,p{margin:0}h1{font:clamp(2.65rem,7vw,5.1rem)/1 Georgia,serif;letter-spacing:-.05em}h2{font:1.65rem Georgia,serif}p{color:var(--muted);line-height:1.6}.hero{padding:52px 0 34px}.hero p{margin-top:15px}.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:24px}.reference{background:linear-gradient(150deg,#292a20,#20231e)}.reference h2,.workspace h2{margin-bottom:12px}.reference p{font-size:.85rem;margin-top:13px}label{display:grid;gap:6px;color:var(--muted);font-size:.87rem;font-weight:600}input,select,button{font:inherit;color:var(--ink);min-width:0;border:1px solid var(--line);border-radius:8px;background:#171a15;padding:10px 11px}label input,label select{width:100%}button{cursor:pointer}button:hover{border-color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.primary,nav button[aria-current=true]{background:var(--gold);color:#231a09;border-color:var(--gold);font-weight:700}.fields,.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px}.reference .fields{grid-template-columns:1fr}.actions,nav{display:flex;gap:8px;flex-wrap:wrap}.actions{margin-top:16px}nav{margin-bottom:23px}nav button{font-size:.82rem;padding:8px 10px}.results{margin-top:18px}.result{background:#171a15;border:1px solid var(--line);border-radius:11px;padding:13px;overflow-wrap:anywhere}.result span{display:block;color:var(--muted);font-size:.81rem;margin-bottom:5px}.result strong{font-size:1.2rem;color:var(--gold)}.note{margin:0 0 16px;font-size:.9rem}.message{min-height:1.4em;margin-top:9px;font-size:.85rem}.record{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}.record p{font-size:.85rem}footer{padding:24px 0 34px;font-size:.82rem;color:var(--muted)}#paper{display:none}
+.record>div:first-child{min-width:0}.record .actions{flex:none;margin-top:0;max-width:45%;justify-content:flex-end}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.reference .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}.hero{padding:34px 0 24px}.panel{padding:17px}main,header>div{padding-inline:14px}}
+@media print{:root{color-scheme:light}body{background:white;color:black}header,main{display:none}#paper{display:block;padding:25px;white-space:pre-wrap;font:15px/1.6 system-ui}}
+</style>
+</head>
+<body>
+<header><div><div class="brand"><span aria-hidden="true">◆</span>AurumCalc</div><select id="language" aria-label="Language / භාෂාව / மொழி"><option value="0">English</option><option value="1">සිංහල</option><option value="2">தமிழ்</option></select></div></header>
+<main>
+<div class="hero"><h1 data-t="Gold calculator"></h1><p data-t="Price, trade and work with gold using your own reference rate."></p></div>
+<div class="layout">
+<aside class="panel reference"><h2 data-t="Reference rate"></h2><div class="fields" id="reference"></div><div class="actions"><button id="saveRate" class="primary" data-t="Save rate"></button></div><p data-t="Enter a manual rate. One pawn equals 8 g. Currency changes relabel amounts."></p><p id="rateStatus" role="status"></p></aside>
+<section class="panel workspace"><nav id="tabs" aria-label="Calculators"></nav><div id="tool"></div><p class="message" id="status" role="status"></p></section>
+</div><footer data-t="Records are stored in this browser. Estimates use nominal karat purity."></footer>
+</main>
+<article id="paper"></article>
+<script>
+'use strict';
+const lexicon = {
+'Gold calculator':['රන් ගණකය','தங்கக் கணிப்பான்'],
+'Price, trade and work with gold using your own reference rate.':['ඔබේම යොමු මිලෙන් රන් මිල හා හුවමාරු ගණනය කරන්න.','உங்கள் சொந்த அடிப்படை விலையில் தங்கத்தின் மதிப்பையும் பரிவர்த்தனைகளையும் கணக்கிடுங்கள்.'],
+'Reference rate':['යොමු මිල','அடிப்படை விலை'],'Save rate':['මිල සුරකින්න','விலையைச் சேமி'],
+'Enter a manual rate. One pawn equals 8 g. Currency changes relabel amounts.':['මිල ඇතුළත් කරන්න. පවුමක් ග්‍රෑම් 8 කි. මුදල් ඒකකය වෙනස් කිරීමෙන් ලේබලය පමණක් වෙනස් වේ.','விலையை உள்ளிடுங்கள். ஒரு பவுன் 8 கிராம். நாணயத்தை மாற்றினால் அதன் குறியீடு மட்டும் மாறும்.'],
+'Records are stored in this browser. Estimates use nominal karat purity.':['වාර්තා මෙම බ්‍රවුසරයේ සුරැකේ. ඇස්තමේන්තු කැරට් සංශුද්ධතාව මත පදනම් වේ.','பதிவுகள் இந்த உலாவியில் சேமிக்கப்படும். மதிப்பீடுகள் காரட் தூய்மையை அடிப்படையாகக் கொண்டவை.'],
+'Purity':['සංශුද්ධතාව','தூய்மை'],'Weight':['බර','எடை'],'Jewelry':['ආභරණ','நகை'],'Scrap':['පරණ රන්','பழைய தங்கம்'],'Exchange':['හුවමාරුව','பரிமாற்றம்'],'Alloy':['මිශ්‍ර ලෝහ','கலவை'],'Refining':['පිරිපහදුව','சுத்திகரிப்பு'],'Reverse':['ප්‍රතිලෝම ගණනය','தலைகீழ் கணக்கு'],'Profit':['ලාභය','லாபம்'],'Inventory':['තොගය','இருப்பு'],'Invoice':['ඉන්වොයිසිය','விலைப்பட்டியல்'],'History':['ඉතිහාසය','வரலாறு'],'Saved rates':['සුරැකි මිල','சேமித்த விலைகள்'],
+'Amount':['මුදල','தொகை'],'Karat':['කැරට්','காரட்'],'Unit':['ඒකකය','அலகு'],'Currency':['මුදල් ඒකකය','நாணயம்'],'Pawn (8 g)':['පවුම (8 g)','பவுன் (8 g)'],'Troy ounce':['ට්‍රෝයි අවුන්සය','ட்ராய் அவுன்ஸ்'],'Tola':['තෝලා','தோலா'],
+'Target karat':['ඉලක්ක කැරට්','இலக்குக் காரட்'],'Making fee':['සෑදීමේ ගාස්තුව','செய்கூலி'],'Other charges':['වෙනත් ගාස්තු','இதர கட்டணங்கள்'],'Tax %':['බදු %','வரி %'],'Stone weight':['ගල් බර','கல் எடை'],'Payout %':['ගෙවීම %','கொடுப்பனவு %'],'Fee':['ගාස්තුව','கட்டணம்'],'New item price':['නව භාණ්ඩයේ මිල','புதிய பொருளின் விலை'],'Added metal karat':['එක් කරන ලෝහයේ කැරට්','சேர்க்கும் உலோகத்தின் காரட்'],'Recovery %':['ප්‍රතිසාධනය %','மீட்பு %'],'Final price':['අවසන් මිල','இறுதி விலை'],'Cost':['පිරිවැය','செலவு'],'Sale price':['විකුණුම් මිල','விற்பனை விலை'],'Item':['අයිතමය','பொருள்'],'Seller':['විකුණුම්කරු','விற்பனையாளர்'],'Customer':['ගනුදෙනුකරු','வாடிக்கையாளர்'],'Invoice number':['ඉන්වොයිස් අංකය','விலைப்பட்டியல் எண்'],
+'Metal value':['ලෝහ වටිනාකම','உலோக மதிப்பு'],'Tax':['බද්ද','வரி'],'Total':['එකතුව','மொத்தம்'],'Net metal':['ශුද්ධ ලෝහ බර','நிகர உலோக எடை'],'Melt value':['උණු කළ ලෝහ වටිනාකම','உருக்கு மதிப்பு'],'Net payout':['ශුද්ධ ගෙවීම','நிகரக் கொடுப்பனவு'],'Trade credit':['හුවමාරු බැර','பரிமாற்ற வரவு'],'Amount due':['ගෙවිය යුතු මුදල','செலுத்த வேண்டிய தொகை'],'Credit surplus':['අතිරික්ත බැර','மீதமுள்ள வரவு'],'Metal to add':['එක් කළ යුතු ලෝහය','சேர்க்க வேண்டிய உலோகம்'],'Final weight':['අවසන් බර','இறுதி எடை'],'Fine gold':['පිරිසිදු රන්','தூய தங்கம்'],'Theoretical product':['න්‍යායාත්මක නිමැවුම','கோட்பாட்டு விளைவு'],'Recovered fine gold':['ලැබෙන පිරිසිදු රන්','மீட்கப்பட்ட தூய தங்கம்'],'Implied weight':['ඇස්තමේන්තු බර','கணிக்கப்பட்ட எடை'],'Implied reference rate':['ඇස්තමේන්තු යොමු මිල','கணிக்கப்பட்ட அடிப்படை விலை'],'Margin':['ලාභ අනුපාතය','லாப விகிதம்'],'Markup':['පිරිවැය මත ලාභය','செலவு மீதான லாபம்'],'Items':['අයිතම','பொருட்கள்'],'Estimated value':['ඇස්තමේන්තු වටිනාකම','மதிப்பிடப்பட்ட மதிப்பு'],
+'Save calculation':['ගණනය සුරකින්න','கணக்கைச் சேமி'],'Add item':['අයිතමය එක් කරන්න','பொருளைச் சேர்'],'Print invoice':['ඉන්වොයිසිය මුද්‍රණය කරන්න','விலைப்பட்டியலை அச்சிடு'],'Use rate':['මිල යොදන්න','விலையைப் பயன்படுத்து'],'Remove':['ඉවත් කරන්න','அகற்று'],'No records yet.':['තවම වාර්තා නැත.','இதுவரை பதிவுகள் இல்லை.'],'Saved.':['සුරැකුණි.','சேமிக்கப்பட்டது.'],'Storage is unavailable.':['ගබඩාව ලබා ගත නොහැක.','சேமிப்பகம் கிடைக்கவில்லை.'],'Enter valid values.':['වලංගු අගයන් ඇතුළත් කරන්න.','சரியான மதிப்புகளை உள்ளிடுங்கள்.'],'Enter a positive reference rate.':['ධන යොමු මිලක් ඇතුළත් කරන්න.','நேர்மறை அடிப்படை விலையை உள்ளிடுங்கள்.'],
+'Stone weight cannot exceed gross weight.':['ගල් බර මුළු බරට වඩා වැඩි විය නොහැක.','கல் எடை மொத்த எடையை விட அதிகமாக இருக்க முடியாது.'],
+'The target must lie between the starting and added karats.':['ඉලක්ක කැරට් අගය ආරම්භක හා එක් කරන කැරට් අතර විය යුතුය.','இலக்குக் காரட் தொடக்க மற்றும் சேர்க்கும் காரட்டுகளுக்கு இடையில் இருக்க வேண்டும்.'],
+'Enter a target at least as pure as the starting metal.':['ආරම්භක ලෝහයට සමාන හෝ වැඩි සංශුද්ධතාවක් ඇතුළත් කරන්න.','தொடக்க உலோகத்திற்குச் சமமான அல்லது அதிக தூய்மையை உள்ளிடுங்கள்.'],
+'Fees exceed the pre-tax price.':['ගාස්තු බදු පෙර මිලට වඩා වැඩිය.','கட்டணங்கள் வரிக்கு முந்தைய விலையை மீறுகின்றன.'],
+'Making and other charges are taxed with the metal value.':['සෑදීමේ සහ වෙනත් ගාස්තුවලට ලෝහ වටිනාකම සමඟ බදු අය වේ.','செய்கூலி மற்றும் இதர கட்டணங்களும் உலோக மதிப்புடன் வரிக்கு உட்படும்.'],
+'Stone weight uses the same unit as gross weight.':['ගල් බරටත් මුළු බරේ ඒකකය යොදන්න.','கல் எடைக்கும் மொத்த எடையின் அலகே பயன்படும்.'],
+'Use 0K for a gold-free addition or 24K for fine gold.':['රන් රහිත ලෝහයට 0K ද පිරිසිදු රන් සඳහා 24K ද යොදන්න.','தங்கமற்ற சேர்க்கைக்கு 0K, தூய தங்கத்திற்கு 24K பயன்படுத்துங்கள்.'],
+'Theoretical estimate based on the recovery you enter.':['ඔබ ඇතුළත් කරන ප්‍රතිසාධනය මත පදනම් වූ ඇස්තමේන්තුවකි.','நீங்கள் உள்ளிடும் மீட்பு விகிதத்தின் அடிப்படையிலான மதிப்பீடு.'],
+'Weight uses the reference rate. Implied rate uses the weight entered below.':['බර ගණනයට යොමු මිල යොදයි. යොමු මිල ඇස්තමේන්තුවට පහත බර යොදයි.','எடை கணக்கிற்கு அடிப்படை விலையும், விலை கணக்கிற்குக் கீழுள்ள எடையும் பயன்படும்.']
+};
+const $ = id => document.getElementById(id);
+const read = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem('aurum.' + key)) ?? fallback; }
+  catch { return fallback; }
+};
+const write = (key, value) => {
+  try { localStorage.setItem('aurum.' + key, JSON.stringify(value)); return true; }
+  catch { return false; }
+};
+let language = read('language',0), active = 'Purity';
+const t = key => lexicon[key]?.[language-1] ?? key;
+const rate = read('reference',{amount:'',karat:22,unit:'pawn',currency:'LKR'});
+const units = {g:1,pawn:8,kg:1000,oz:31.1034768,tola:11.6638038};
+const unitNames = {g:'g',pawn:'Pawn (8 g)',kg:'kg',oz:'Troy ounce',tola:'Tola'};
+const curr = ['LKR','USD','EUR','GBP','INR','AED'];
+const num = (key,label,value=0,min=0,max) => ({key,label,value,type:'number',min,max});
+const txt = (key,label) => ({key,label,value:'',type:'text'});
+const select = (key,label,value,options) => ({key,label,value,options});
+const unit = select('unit','Unit','pawn',unitNames);
+const weight = [num('weight','Weight',1,0.000001),unit];
+const metal = [...weight,num('karat','Karat',22,0.000001,24)];
+const charges = [num('making','Making fee'),num('other','Other charges'),num('tax','Tax %',0,0,100)];
+const scrap = [...metal,num('stone','Stone weight'),num('payout','Payout %',95,0,100),num('fee','Fee')];
+const specs = {
+  Purity:[num('target','Target karat',22,0.000001,24)],Weight:weight,
+  Jewelry:[...metal,...charges],Scrap:scrap,Exchange:[...scrap,num('price','New item price')],
+  Alloy:[...metal,num('add','Added metal karat',0,0,24),num('target','Target karat',18,0.000001,24)],
+  Refining:[...metal,num('target','Target karat',24,0.000001,24),num('recovery','Recovery %',98,0,100)],
+  Reverse:[num('price','Final price'),...metal,...charges],
+  Profit:[num('cost','Cost'),num('expense','Other charges'),num('sale','Sale price')],
+  Inventory:[txt('item','Item'),...metal],
+  Invoice:[txt('seller','Seller'),txt('customer','Customer'),txt('number','Invoice number'),txt('item','Item'),...metal,...charges],
+  History:[],'Saved rates':[]
+};
+const notes = {Jewelry:'Making and other charges are taxed with the metal value.',Invoice:'Making and other charges are taxed with the metal value.',Scrap:'Stone weight uses the same unit as gross weight.',Exchange:'Stone weight uses the same unit as gross weight.',Alloy:'Use 0K for a gold-free addition or 24K for fine gold.',Refining:'Theoretical estimate based on the recovery you enter.',Reverse:'Weight uses the reference rate. Implied rate uses the weight entered below.'};
+const reference = [num('amount','Amount','',0.000001),num('karat','Karat',22,0.000001,24),unit,select('currency','Currency','LKR',Object.fromEntries(curr.map(code=>[code,code])))];
+const drafts = {};
+const digits = (value, max=4) => new Intl.NumberFormat(document.documentElement.lang,{maximumFractionDigits:max}).format(value);
+const money = (value,currency=rate.currency) => new Intl.NumberFormat(document.documentElement.lang,{style:'currency',currency,currencyDisplay:'code'}).format(value);
+const per = () => Number(rate.amount)/units[rate.unit]*24/Number(rate.karat);
+const rateOK = () => Number.isFinite(per()) && per()>0 && Number(rate.karat)<=24;
+const row = (label,value,type='money') => ({label,value,type});
+function calculate(tool,d,referenceRate) {
+  const ref = Number(referenceRate.amount)/units[referenceRate.unit]*24/Number(referenceRate.karat);
+  const hasRate = Number.isFinite(ref) && ref>0 && Number(referenceRate.karat)<=24;
+  const grams = d.weight*units[d.unit], fine = grams*d.karat/24;
+  const value = fine*ref;
+  const requireRate = ['Purity','Jewelry','Invoice','Scrap','Exchange'].includes(tool);
+  if(requireRate && !hasRate) throw Error('Enter a positive reference rate.');
+  switch(tool) {
+    case 'Purity': return [...new Set([24,22,18,d.target])].flatMap(k=>[row(k+'K / g',ref*k/24),row(k+'K / '+t('Pawn (8 g)'),ref*k/3)]);
+    case 'Weight': return Object.entries(units).map(([key,factor])=>row(unitNames[key],grams/factor,'number'));
+    case 'Jewelry':
+    case 'Invoice': {
+      const subtotal = value+d.making+d.other;
+      return [row('Metal value',value),row('Making fee',d.making),row('Other charges',d.other),row('Tax',subtotal*d.tax/100),row('Total',subtotal*(1+d.tax/100))];
+    }
+    case 'Scrap':
+    case 'Exchange': {
+      if(d.stone>d.weight) throw Error('Stone weight cannot exceed gross weight.');
+      const net = (d.weight-d.stone)*units[d.unit], melt = net*d.karat/24*ref;
+      const credit = melt*d.payout/100-d.fee;
+      const rows = [row('Net metal',net,'grams'),row('Melt value',melt)];
+      return tool==='Scrap' ? [...rows,row('Net payout',credit)] : [...rows,row('Trade credit',credit),row('Amount due',Math.max(0,d.price-credit)),row('Credit surplus',Math.max(0,credit-d.price))];
+    }
+    case 'Alloy': {
+      if(d.target===d.karat) return [row('Metal to add',0,'grams'),row('Final weight',grams,'grams')];
+      if(d.target===d.add || (d.target-d.karat)*(d.target-d.add)>0) throw Error('The target must lie between the starting and added karats.');
+      const added = grams*(d.karat-d.target)/(d.target-d.add);
+      return [row('Metal to add',added,'grams'),row('Final weight',grams+added,'grams')];
+    }
+    case 'Refining': {
+      if(d.target<d.karat) throw Error('Enter a target at least as pure as the starting metal.');
+      const recovered = fine*d.recovery/100;
+      return [row('Fine gold',fine,'grams'),row('Recovered fine gold',recovered,'grams'),row('Theoretical product',recovered*24/d.target,'grams')];
+    }
+    case 'Reverse': {
+      const metalBudget = d.price/(1+d.tax/100)-d.making-d.other;
+      if(metalBudget<0) throw Error('Fees exceed the pre-tax price.');
+      const implied = metalBudget/fine*Number(referenceRate.karat)/24*units[referenceRate.unit];
+      return [row('Implied weight',hasRate?metalBudget/(ref*d.karat/24):null,'grams'),row('Implied reference rate',implied)];
+    }
+    case 'Profit': {
+      const cost = d.cost+d.expense, profit = d.sale-cost;
+      return [row('Profit',profit),row('Margin',d.sale?profit/d.sale*100:null,'percent'),row('Markup',cost?profit/cost*100:null,'percent')];
+    }
+  }
+}
+function element(tag,text,className) {
+  const el=document.createElement(tag);
+  if(text!==undefined) el.textContent=text;
+  if(className) el.className=className;
+  return el;
+}
+function button(label,click,primary=false) {
+  const el=element('button',t(label),primary?'primary':'');
+  el.type='button'; el.addEventListener('click',click); return el;
+}
+function fields(container,spec,values,change) {
+  container.replaceChildren(...spec.map(f=>{
+    const label=element('label',t(f.label)), control=element(f.options?'select':'input');
+    if(f.options) for(const [key,name] of Object.entries(f.options)){
+      const option=element('option',t(name)); option.value=key; control.append(option);
+    } else {
+      control.type=f.type;
+      if(f.type==='number'){
+        control.required=true; control.step='any'; control.min=f.min;
+        if(f.max!==undefined) control.max=f.max;
+      }
+    }
+    control.name=f.key; control.value=values[f.key]??f.value;
+    control.addEventListener('input',()=>change(f.key,control.value));
+    label.append(control); return label;
+  }));
+}
+const format = (r,currency) => r.value===null?'—':r.type==='money'?money(r.value,currency):digits(r.value)+(r.type==='grams'?' g':r.type==='percent'?'%':'');
+function showRows(container,rows){
+  container.replaceChildren(...rows.map(r=>{
+    const card=element('div',undefined,'result');
+    card.append(element('span',t(r.label)),element('strong',format(r)));
+    return card;
+  }));
+}
+const date = stamp => new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium',timeStyle:'short'}).format(stamp);
+function save(key,records,status='status') {
+  const ok=write(key,records);
+  $(status).textContent=t(ok?'Saved.':'Storage is unavailable.');
+  return ok;
+}
+function list(container,records,description,actions) {
+  if(!records.length) {container.append(element('p',t('No records yet.')));return;}
+  records.forEach((record,index)=>{
+    const line=element('div',undefined,'record'), body=element('div');
+    const [title,detail]=description(record);
+    body.append(element('strong',title),element('p',detail));
+    const controls=element('div',undefined,'actions');
+    controls.append(...actions(record,index));
+    line.append(body,controls);container.append(line);
+  });
+}
+function renderTool(){
+  $('status').textContent='';
+  const host=$('tool'), spec=specs[active], current=active;
+  host.replaceChildren(element('h2',t(current)));
+  for(const b of $('tabs').children)b.setAttribute('aria-current',String(b.dataset.tool===current));
+  const records=read(current,[]);
+  const remove= index => button('Remove',()=>{if(save(current,records.filter((_,i)=>i!==index)))renderTool();});
+  if(current==='History'){
+    list(host,records,r=>[t(r.tool)+' · '+date(r.time),r.rows.map(x=>t(x.label)+' '+format(x,r.currency)).join(' · ')],(r,i)=>[remove(i)]);
+    return;
+  }
+  if(current==='Saved rates'){
+    list(host,records,r=>[money(Number(r.amount),r.currency)+' / '+t(unitNames[r.unit])+' · '+r.karat+'K',date(r.time)],(r,i)=>[button('Use rate',()=>{
+      Object.assign(rate,{amount:r.amount,karat:r.karat,unit:r.unit,currency:r.currency});
+      write('reference',rate);renderReference();$('rateStatus').textContent=t('Saved.');
+    }),remove(i)]);
+    return;
+  }
+  if(notes[current])host.append(element('p',t(notes[current]),'note'));
+  const inputs=element('div',undefined,'fields'), result=element('div',undefined,'results'), actions=element('div',undefined,'actions');
+  result.setAttribute('aria-live','polite');
+  const draft=drafts[current]??=Object.fromEntries(spec.map(f=>[f.key,f.value]));
+  const values=()=>Object.fromEntries(spec.map(f=>[f.key,f.type==='number'?Number(draft[f.key]):draft[f.key]]));
+  let rows=[];
+  function recompute(){
+    rows=[];
+    try{
+      if([...inputs.querySelectorAll('input')].some(input=>!input.validity.valid)) throw Error('Enter valid values.');
+      if(current==='Inventory'){
+        const totals=records.reduce((acc,r)=>[acc[0]+r.weight*units[r.unit],acc[1]+r.weight*units[r.unit]*r.karat/24],[0,0]);
+        rows=[row('Items',records.length,'number'),row('Weight',totals[0],'grams'),row('Fine gold',totals[1],'grams'),row('Estimated value',rateOK()?totals[1]*per():null)];
+      } else rows=calculate(current,values(),rate);
+      if(rows.some(r=>r.value!==null&&!Number.isFinite(r.value)))throw Error('Enter valid values.');
+      showRows(result,rows);$('status').textContent='';
+    } catch(error){ rows=[];result.replaceChildren();$('status').textContent=t(error.message); }
+  }
+  fields(inputs,spec,draft,(key,value)=>{draft[key]=value;recompute();});
+  host.append(inputs,result,actions);
+  if(current==='Inventory'){
+    actions.append(button('Add item',()=>{
+      recompute();
+      if(!rows.length||!draft.item.trim()){ $('status').textContent=t('Enter valid values.');return; }
+      if(save(current,[...records,values()])){draft.item='';renderTool();$('status').textContent=t('Saved.');}
+    },true));
+    list(host,records,r=>[r.item,digits(r.weight)+' '+t(unitNames[r.unit])+' · '+r.karat+'K'+(rateOK()?' · '+money(r.weight*units[r.unit]*r.karat/24*per()):'')],(r,i)=>[remove(i)]);
+  } else {
+    actions.append(button('Save calculation',()=>{
+      recompute();
+      if(rows.length)save('History',[{tool:current,time:Date.now(),currency:rate.currency,rows},...read('History',[])]);
+    },current!=='Invoice'));
+    if(current==='Invoice')actions.prepend(button('Print invoice',()=>{
+      recompute();
+      if(!rows.length)return;
+      const d=values(), paper=$('paper');
+      paper.replaceChildren(element('h2','AurumCalc · '+t('Invoice')),element('div',[
+        date(Date.now()),...['number','seller','customer','item'].filter(key=>d[key].trim()).map(key=>t(spec.find(f=>f.key===key).label)+': '+d[key]),
+        digits(d.weight)+' '+t(unitNames[d.unit])+' · '+d.karat+'K','',
+        ...rows.map(r=>t(r.label)+': '+format(r))
+      ].join('\n')));
+      window.print();
+    },true));
+  }
+  recompute();
+}
+function renderReference(){
+  fields($('reference'),reference,rate,(key,value)=>{
+    rate[key]=value;
+    $('rateStatus').textContent=write('reference',rate)?'':t('Storage is unavailable.');
+    renderTool();
+  });
+}
+function render(){
+  document.documentElement.lang=['en','si','ta'][language]||'en';
+  $('language').value=language;
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+  $('tabs').replaceChildren(...Object.keys(specs).map(key=>{
+    const b=button(key,()=>{active=key;renderTool();}); b.dataset.tool=key;return b;
+  }));
+  $('rateStatus').textContent='';
+  renderReference();renderTool();
+}
+$('language').addEventListener('change',event=>{language=Number(event.target.value);write('language',language);render();});
+$('saveRate').addEventListener('click',()=>{
+  if(!rateOK()||[...$('reference').querySelectorAll('input')].some(input=>!input.validity.valid)){
+    $('rateStatus').textContent=t('Enter a positive reference rate.');return;
+  }
+  if(save('Saved rates',[{...rate,time:Date.now()},...read('Saved rates',[])],'rateStatus') && active==='Saved rates')renderTool();
+});
+render();
+</script>
+</body>
+</html>
+
